@@ -1,22 +1,37 @@
+import os
 import mysql.connector
+from dotenv import load_dotenv
 
+load_dotenv()
+
+#inicializamos la conexcion a la bd
 def conectar():
     return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="***********",
-        database="gestor_gastos"
+        host=os.getenv("DB_HOST"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME"),
     )
 
-def add_user(nombre, cel, email):
+#funcion para agregar usuarios a la bd
+def add_user(nombre, email, cel):
     conn = conectar()
     cursor = conn.cursor()
-    cursor.execute("INSERT INTO user (nombre, cel, email) VALUES(%s, %s, %s)",
-                   (nombre, cel, email)
+    cursor.execute("INSERT INTO usuario (nombre, email, cel) VALUES(%s, %s, %s)",
+                   (nombre, email, cel)
         )
     conn.commit()
     cursor.close()
     conn.close()
+
+def listar_usuarios():
+    conn = conectar()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT id, nombre, email, cel FROM usuario")
+    result = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return result
 
 def add_producto(producto_nom, precio, stock):
     conn = conectar()
@@ -27,3 +42,23 @@ def add_producto(producto_nom, precio, stock):
     conn.commit()
     cursor.close()
     conn.close()    
+
+def listar_productos():
+    conn = conectar()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute("SELECT id, producto_nom, precio, stock FROM producto")
+    result = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return result
+
+def add_pedido(usuario_id, producto_id, cantidad):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO pedidos (usuario_id, producto_id, cantidad) VALUES (%s, %s, %s)",
+        (usuario_id, producto_id, cantidad),
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
