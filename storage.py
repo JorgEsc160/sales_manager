@@ -53,12 +53,28 @@ def listar_productos():
     return result
 
 def add_pedido(usuario_id, producto_id, cantidad):
+    if cantidad <= 0:
+        raise ValueError("La cantidad debe ser mayor a 0")
+    
     conn = conectar()
     cursor = conn.cursor()
-    cursor.execute(
-        "INSERT INTO pedidos (usuario_id, producto_id, cantidad) VALUES (%s, %s, %s)",
-        (usuario_id, producto_id, cantidad),
-    )
-    conn.commit()
-    cursor.close()
-    conn.close()
+    try:
+        cursor.execute(
+            "UPDATE producto SET stock = stock - %s WHERE id = %s AND stock >= %s",
+            (cantidad, producto_id, cantidad),
+        )
+        if cursor.rowcount == 0:
+            conn.rollback()
+            raise ValueError("Stock insuficiente o producto inexistente")
+        
+        cursor.execute(
+            "INSERT INTO pedidos (usuario_id, producto_id, cantidad) VALUES (%s, %s, %s)",
+            (usuario_id, producto_id, cantidad),
+        )
+        conn.commit()
+    except mysql.connector.Error:
+        raise
+    finally:
+        cursor.close()
+        conn.close()
+   
